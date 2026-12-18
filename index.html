@@ -263,6 +263,25 @@ body.crono .cr-wrap{background:transparent;border:0;border-radius:0;padding-bott
 .cr-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-end;margin-top:24px;color:#0B2533}
 .cr-foot .brand{font-family:var(--f-display);font-weight:700;font-size:20px;line-height:1.1}
 .cr-foot .lg{text-align:right;font-size:15px;line-height:1.5}
+/* ---------- vista "Si soy docente de aula" ---------- */
+.au-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.au-card{display:flex;flex-direction:column;gap:10px;background:var(--surface);border-radius:var(--r);padding:18px;min-width:0}
+.au-card .head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.au-card h3{font-size:21px}
+.au-card h3 a{color:inherit;text-decoration:none}
+.au-card h3 a:hover{text-decoration:underline}
+.au-card>p{margin:0;color:var(--ink-2);font-size:15px}
+.au-card .lvl{font-size:13px;color:var(--ink-2)}
+.au-sub{font-family:var(--f-display);font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-top:4px}
+.ovs{display:flex;flex-wrap:wrap;gap:9px 8px;padding:4px 2px}
+.ov{--ovc:#C3E6EF;display:inline-block;border-radius:999px;padding:5px 13px;font-size:13.5px;line-height:1.35;background:var(--ovc);color:#0B2533;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 0 10px 2px color-mix(in srgb,var(--ovc) 90%,transparent),0 0 22px 4px color-mix(in srgb,var(--ovc) 45%,transparent);transition:opacity .15s,box-shadow .15s}
+.ov b{font-weight:700}
+.ov.dim{opacity:.32;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75)}
+.ov.hit{box-shadow:inset 0 0 0 1.5px #0B2533,0 0 12px 3px var(--ovc),0 0 26px 6px color-mix(in srgb,var(--ovc) 60%,transparent)}
+.au-card .go{margin-top:auto;padding-top:6px;font-weight:700;color:var(--accent);text-decoration:none;align-self:flex-start}
+.au-card .go:hover{text-decoration:underline}
+.chip .sw{width:12px;height:12px;border-radius:50%;background:var(--ovc);box-shadow:0 0 6px 1px var(--ovc)}
 /* ---------- documento imprimible (PDF) ---------- */
 #print{display:none}
 .pdf-hint{font-size:13px;color:var(--ink-2)}
@@ -350,6 +369,7 @@ function route(keepScroll){
   const id=location.hash.slice(1);
   document.body.classList.toggle("crono",id==="cronograma"||id.startsWith("cronograma-"));
   if(id==="configurar"){setPrint(null);renderSetup();if(!keepScroll)window.scrollTo(0,0);return}
+  if(id==="aula"){setPrint(null);renderAula();if(!keepScroll)window.scrollTo(0,0);return}
   if(id==="acceso"){setPrint(null);renderLogin();if(!keepScroll)window.scrollTo(0,0);return}
   if(id==="cronograma"||id.startsWith("cronograma-")){setPrint(null);renderCrono(id.slice(11)||null);if(!keepScroll)window.scrollTo(0,0);return}
   const g=DATA.find(x=>x.id===id);
@@ -357,6 +377,72 @@ function route(keepScroll){
   if(g&&state.editing&&state.editing.id===g.id)renderEditor(g);
   else g?renderGuia(g):renderCatalogo();
   if(!keepScroll)window.scrollTo(0,0);
+}
+
+/* ---------- vista "Si soy docente de aula" ---------- */
+const AREAS=[
+  {k:"mat",n:"Matemática",c:"#BBA9EF",re:/matem|fracci|geometr|estad|numeraci/i},
+  {k:"len",n:"Lengua",c:"#EBBBEB",re:/lengua|narraci|comprensi/i},
+  {k:"soc",n:"Geografía, Historia y Sociales",c:"#E9E2BC",re:/geograf|historia|sociales/i},
+  {k:"cie",n:"Ciencias",c:"#A6CE9B",re:/cienc/i},
+  {k:"art",n:"Artes, Música y Danza",c:"#F0A27E",re:/arte|artíst|músic|danza|expresión corporal|teatro/i},
+  {k:"ciu",n:"Ciudadanía y convivencia",c:"#A6C4FB",re:/ciudadan|derecho|emocional|ética|comunidad/i},
+  {k:"ef",n:"Educación Física y Salud",c:"#FBE3F7",re:/educación física|salud/i},
+  {k:"any",n:"Cualquier tema",c:"#C3E6EF",re:/cualquier|proyecto de aula/i}
+];
+const areaOf=name=>AREAS.find(a=>a.re.test(name))||AREAS[AREAS.length-1];
+function splitItems(t){
+  const out=[];let depth=0,cur="";
+  for(const ch of String(t||"")){
+    if(ch==="("||ch==="«")depth++; if(ch===")"||ch==="»")depth=Math.max(0,depth-1);
+    if((ch===","||ch===";")&&depth===0){out.push(cur);cur="";continue}
+    cur+=ch;
+  }
+  out.push(cur);
+  return out.map(s=>s.trim().replace(/\.$/,"")).filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1));
+}
+function aulaItems(g){
+  const v=g.detalle&&g.detalle.vinculaciones;
+  if(v&&v.length)return v.flatMap(o=>{const a=areaOf(o.area);return splitItems(o.texto).map(t=>({area:o.area,a,t}))});
+  return (g.tags||[]).map(t=>({area:t,a:areaOf(t),t:""}));
+}
+let aulaState={area:"all",nivel:"all",q:""};
+function renderAula(){
+  app.innerHTML=`${viewNav("aula")}
+  <header class="top">
+    <span class="eyebrow">Ceibal · Pensamiento Computacional e IA · Propuestas 2027</span>
+    <h1>Si soy docente de aula</h1>
+    <p>Cada secuencia se puede vincular con lo que ya estás trabajando en clase. Buscá por área o por tema y mirá qué contenidos de aula se pueden abordar en cada propuesta.</p>
+  </header>
+  <div class="filters">
+    <div class="frow"><span class="lbl">Área</span><button class="chip" data-f="area" data-v="all" aria-pressed="${aulaState.area==="all"}">Todas</button>${AREAS.map(a=>`<button class="chip" data-f="area" data-v="${a.k}" aria-pressed="${aulaState.area===a.k}" style="--ovc:${a.c}"><span class="sw"></span>${a.n}</button>`).join("")}</div>
+    <div class="frow"><span class="lbl">Nivel</span>${["all","1","2","3","M"].map(n=>`<button class="chip" data-f="nivel" data-v="${n}" aria-pressed="${aulaState.nivel===n}">${n==="all"?"Todos":NIV[n]}</button>`).join("")}</div>
+    <div class="frow"><span class="lbl">Buscar</span><input class="search" id="aq" type="search" placeholder="Un contenido o tema: fracciones, célula, mapas, emociones…" value="${esc(aulaState.q)}"></div>
+  </div>
+  <p class="count" id="acount"></p>
+  <div class="au-grid" id="agrid"></div>`;
+  app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{aulaState[b.dataset.f]=b.dataset.v;renderAula()});
+  const q=document.getElementById("aq");q.oninput=()=>{aulaState.q=q.value;drawAula()};
+  drawAula();
+}
+function drawAula(){
+  const q=aulaState.q.trim().toLowerCase(), A=aulaState.area;
+  const list=DATA.map(g=>({g,items:aulaItems(g)})).filter(({g,items})=>
+    (aulaState.nivel==="all"||g.niveles.some(n=>n.nivel===aulaState.nivel))&&
+    (A==="all"||items.some(i=>i.a.k===A))&&
+    (!q||[g.nombre,g.resumen,...items.map(i=>i.area+" "+i.t)].join(" ").toLowerCase().includes(q)));
+  document.getElementById("acount").textContent=`${list.length} secuencia${list.length===1?"":"s"}`;
+  const hit=i=>(A!=="all"&&i.a.k===A)||(q&&(i.area+" "+i.t).toLowerCase().includes(q));
+  const filt=A!=="all"||q;
+  document.getElementById("agrid").innerHTML=list.map(({g,items})=>`
+    <article class="au-card">
+      <div class="head">${catTag(g.cat)}<span class="lvl">${g.niveles.map(n=>n.nivel==="M"?"Multigrado":NIV[n.nivel]+" · "+esc(n.grados)).join(" · ")}</span></div>
+      <h3><a href="#${g.id}">${esc(g.nombre)}</a></h3>
+      <p>${esc(g.resumen)}</p>
+      <span class="au-sub">Contenidos de aula que se pueden trabajar</span>
+      <div class="ovs">${items.map(i=>`<span class="ov${filt?(hit(i)?" hit":" dim"):""}" style="--ovc:${i.a.c}"><b>${esc(i.area)}</b>${i.t?": "+esc(i.t):""}</span>`).join("")}</div>
+      <a class="go" href="#${g.id}">Ver la secuencia →</a>
+    </article>`).join("")||`<p class="muted">No hay secuencias con esos filtros.</p>`;
 }
 
 /* ---------- catálogo ---------- */
@@ -811,7 +897,7 @@ const ALIAS={narrativas:"escribe-aventura",bibliodatosn1:"bibliodatos",arciencia
 function propId(name){const k=norm(name);if(ALIAS[k])return ALIAS[k];const g=DATA.find(x=>norm(x.nombre)===k);return g?g.id:null}
 const TLABEL={pres:"Clase presentación",vac:"Vacaciones",bp:"Práctica Bebras",ba:"Aplicación Bebras",pa:"Prueba adaptativa",cierre:"Cierre"};
 function claseRange(c,s){const cl=CRONO.cols.slice(c,c+s).map(x=>x.clase).filter(Boolean);return cl.length?(cl.length>1?`clases ${cl[0]}–${cl[cl.length-1]}`:`clase ${cl[0]}`):""}
-function viewNav(cur){return `<nav class="viewnav" aria-label="Vistas"><a href="#" ${cur==="prop"?'aria-current="page"':""}>Propuestas</a><a href="#cronograma" ${cur==="crono"?'aria-current="page"':""}>Cronograma anual</a></nav>`}
+function viewNav(cur){return `<nav class="viewnav" aria-label="Vistas"><a href="#" ${cur==="prop"?'aria-current="page"':""}>Propuestas</a><a href="#cronograma" ${cur==="crono"?'aria-current="page"':""}>Cronograma anual</a><a href="#aula" ${cur==="aula"?'aria-current="page"':""}>Si soy docente de aula</a></nav>`}
 function renderCrono(hl){
   if(!CRONO){app.innerHTML=viewNav("crono")+'<p class="muted">Cargando cronograma…</p>';return}
   const C=CRONO.cols, N=C.length, off=3; // grid col of first week
