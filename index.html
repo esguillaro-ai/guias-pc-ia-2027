@@ -406,7 +406,7 @@ function aulaItems(g){
   if(v&&v.length)return v.flatMap(o=>{const a=areaOf(o.area);return splitItems(o.texto).map(t=>({area:o.area,a,t}))});
   return (g.tags||[]).map(t=>({area:t,a:areaOf(t),t:""}));
 }
-let aulaState={area:"all",nivel:"all",q:""};
+let aulaState={area:"all",cat:"all",nivel:"all",q:""};
 function renderAula(){
   app.innerHTML=`${viewNav("aula")}
   <header class="top">
@@ -415,7 +415,8 @@ function renderAula(){
     <p>Cada secuencia se puede vincular con lo que ya estás trabajando en clase. Buscá por área o por tema y mirá qué contenidos de aula se pueden abordar en cada propuesta.</p>
   </header>
   <div class="filters">
-    <div class="frow"><span class="lbl">Área</span><button class="chip" data-f="area" data-v="all" aria-pressed="${aulaState.area==="all"}">Todas</button>${AREAS.map(a=>`<button class="chip" data-f="area" data-v="${a.k}" aria-pressed="${aulaState.area===a.k}" style="--ovc:${a.c}"><span class="sw"></span>${a.n}</button>`).join("")}</div>
+    <div class="frow"><span class="lbl">Tipo de propuesta</span><button class="chip" data-f="cat" data-v="all" aria-pressed="${aulaState.cat==="all"}">Todas</button>${Object.entries(CATS).map(([k,v])=>`<button class="chip" data-f="cat" data-v="${k}" aria-pressed="${aulaState.cat===k}"><span class="dot" style="background:var(${v.c})"></span>${v.n}</button>`).join("")}</div>
+    <div class="frow"><span class="lbl">Área de aula</span><button class="chip" data-f="area" data-v="all" aria-pressed="${aulaState.area==="all"}">Todas</button>${AREAS.map(a=>`<button class="chip" data-f="area" data-v="${a.k}" aria-pressed="${aulaState.area===a.k}" style="--ovc:${a.c}"><span class="sw"></span>${a.n}</button>`).join("")}</div>
     <div class="frow"><span class="lbl">Nivel</span>${["all","1","2","3","M"].map(n=>`<button class="chip" data-f="nivel" data-v="${n}" aria-pressed="${aulaState.nivel===n}">${n==="all"?"Todos":NIV[n]}</button>`).join("")}</div>
     <div class="frow"><span class="lbl">Buscar</span><input class="search" id="aq" type="search" placeholder="Un contenido o tema: fracciones, célula, mapas, emociones…" value="${esc(aulaState.q)}"></div>
   </div>
@@ -429,6 +430,7 @@ function drawAula(){
   const q=aulaState.q.trim().toLowerCase(), A=aulaState.area;
   const list=DATA.map(g=>({g,items:aulaItems(g)})).filter(({g,items})=>
     (aulaState.nivel==="all"||g.niveles.some(n=>n.nivel===aulaState.nivel))&&
+    (aulaState.cat==="all"||g.cat===aulaState.cat)&&
     (A==="all"||items.some(i=>i.a.k===A))&&
     (!q||[g.nombre,g.resumen,...items.map(i=>i.area+" "+i.t)].join(" ").toLowerCase().includes(q)));
   document.getElementById("acount").textContent=`${list.length} secuencia${list.length===1?"":"s"}`;
