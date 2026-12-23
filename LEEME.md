@@ -8,6 +8,7 @@ Sitio público: https://esguillaro-ai.github.io/guias-pc-ia-2027/
 |---|---|
 | `index.html` | El sitio: catálogo, fichas de cada propuesta y cronograma anual. |
 | `guias.json` | Las 24 propuestas con sus secuencias, roles y etapas. |
+| `planes/` | Plan de clase detallado y enlaces de cada videoconferencia, extraídos de las guías docentes (un archivo por propuesta). |
 | `cronograma.json` | El cronograma anual por grado. |
 | `edicion.json` | Llave de GitHub cifrada; solo se abre con alguno de los usuarios de edición. |
 

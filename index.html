@@ -263,6 +263,36 @@ body.crono .cr-wrap{background:transparent;border:0;border-radius:0;padding-bott
 .cr-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-end;margin-top:24px;color:#0B2533}
 .cr-foot .brand{font-family:var(--f-display);font-weight:700;font-size:20px;line-height:1.1}
 .cr-foot .lg{text-align:right;font-size:15px;line-height:1.5}
+/* ---------- clases, plan de clase y enlaces ---------- */
+.clase-pill{display:inline-block;font-family:var(--f-display);font-size:13px;font-weight:800;background:var(--accent-soft);color:var(--accent);padding:3px 10px;border-radius:999px;vertical-align:3px;white-space:nowrap}
+.clase-pill.opc{background:var(--surface-2);color:var(--ink-2);border:1px dashed var(--ink-2)}
+.plan{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.plan>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:10px 14px;font-family:var(--f-display);font-weight:800;font-size:15px;color:var(--dr)}
+.plan>summary::-webkit-details-marker{display:none}
+.plan>summary::after{content:"›";margin-left:auto;font-size:20px;transition:transform .15s}
+.plan[open]>summary::after{transform:rotate(90deg)}
+.plan>summary:hover{background:var(--surface-2);border-radius:12px}
+.plan-b{padding:2px 16px 14px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.55}
+.plan-b p{margin:0}
+.plan-b ul{margin:0;padding-left:20px}
+.plan-b li{margin:3px 0}
+.plan-m{border-left:3px solid var(--dr);padding-left:12px;display:flex;flex-direction:column;gap:8px}
+.plan-m>h4{font-family:var(--f-display);font-size:15.5px;margin:0;display:flex;gap:8px;align-items:baseline}
+.plan-m>h4 small{font-family:inherit;font-weight:600;color:var(--ink-2);font-size:13px}
+.plan-b h5{margin:4px 0 0;font-size:14.5px;font-weight:700}
+.plan-n{background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:14.5px}
+.plan-n b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.plan-sep{font-family:var(--f-display);font-weight:800;color:var(--dr);margin-top:6px}
+.plan-x{font-size:13.5px;color:var(--ink-2)}
+.clinks{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.clinks:empty{display:none}
+.clinks .lh{font-family:var(--f-display);font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.clinks .row{display:flex;flex-wrap:wrap;gap:8px}
+.lk{display:inline-flex;align-items:center;gap:7px;max-width:100%;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--ink);text-decoration:none}
+.lk:hover{border-color:var(--accent);background:var(--accent-soft)}
+.lk .k{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.lk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.lk.aula .k{color:var(--da)}
 /* ---------- vista "Si soy docente de aula" ---------- */
 .au-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
 .au-card{display:flex;flex-direction:column;gap:10px;background:var(--surface);border-radius:var(--r);padding:18px;min-width:0}
@@ -377,6 +407,53 @@ function route(keepScroll){
   if(g&&state.editing&&state.editing.id===g.id)renderEditor(g);
   else g?renderGuia(g):renderCatalogo();
   if(!keepScroll)window.scrollTo(0,0);
+}
+
+/* ---------- clases (= semanas), plan de clase y enlaces ---------- */
+function vcN(e){return 1+(e.extraVC===true?1:(e.extraVC||0))}
+function clases(E){
+  let k=0;const L=E.map(e=>{const n=vcN(e);
+    if(e.opcional)return {lbl:n>1?`${n} clases opcionales`:"Clase opcional",opc:true,n};
+    const a=k+1;k+=n;return {lbl:n===1?`Clase ${a}`:n===2?`Clases ${a} y ${a+1}`:`Clases ${a} a ${k}`,n,a,b:k};});
+  const opc=E.filter(e=>e.opcional).reduce((s,e)=>s+vcN(e),0);
+  return {L,total:k,opc};
+}
+function clasesTxt(E){const c=clases(E);return `${c.total} clases${c.opc?` + ${c.opc} opcional${c.opc>1?"es":""}`:""}`}
+const PLANES={};
+function getPlan(id){return PLANES[id]||(PLANES[id]=fetch(`planes/${id}.json`,{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null))}
+function planItems(items){return (items||[]).map(it=>{
+  if(it.t==="h")return `<h5>${esc(it.x)}</h5>`;
+  if(it.t==="ul")return `<ul>${it.x.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  if(it.t==="note")return `<div class="plan-n"><b>${esc(it.k)}</b>${esc(it.x)}</div>`;
+  return `<p>${esc(it.x)}</p>`}).join("")}
+function planHTML(P,e,c){
+  if(!P||!P.vcs||!P.vcs.length)return `<p class="plan-x">Esta guía no tiene el plan detallado de la videoconferencia.</p>`;
+  const multi=P.vcs.length>1;
+  let h="";
+  if(!multi&&c.n>1)h+=`<p class="plan-x">Este plan se desarrolla en ${c.n} clases (${c.n} semanas): el DR ajusta el ritmo según el avance del grupo.</p>`;
+  P.vcs.forEach((v,j)=>{
+    if(multi)h+=`<div class="plan-sep">${c.opc?"Clase opcional":"Clase "+(c.a+j)} · parte ${"AB"[j]||j+1}</div>`;
+    const norm=x=>String(x).toLowerCase().replace(/[^a-záéíóúñü0-9]/g,"");
+    h+=planItems((v.pre||[]).filter(it=>!(it.t!=="ul"&&e.vc&&norm(it.x)===norm(e.vc.titulo))));
+    h+=v.moms.map(m=>`<div class="plan-m"><h4>${esc(m.n)}${m.min?`<small>${esc(m.min)} min</small>`:""}</h4>${planItems(m.items)}</div>`).join("");
+  });
+  return h+`<p class="plan-x">Fuente: guía docente de la propuesta.</p>`;
+}
+function linkChip(l,cls){return `<a class="lk ${cls||""}" href="${esc(l.u)}" target="_blank" rel="noopener"><span class="k">${esc(l.k)}</span>${l.t?`<span class="t">${esc(l.t)}</span>`:""}</a>`}
+function fillPlanes(g){
+  if(!g.detalle)return;
+  const C=clases(g.detalle.etapas).L;
+  getPlan(g.id).then(P=>{
+    if(location.hash.slice(1)!==g.id)return;
+    g.detalle.etapas.forEach((e,i)=>{
+      const p=P&&P.etapas&&P.etapas[String(i+1)];
+      const pl=document.querySelector(`.plan[data-e="${i}"] .plan-b`); if(pl)pl.innerHTML=planHTML(p,e,C[i]);
+      const lk=document.querySelector(`.clinks[data-e="${i}"]`);
+      if(lk&&p){const vc=[].concat(...p.vcs.map(v=>v.links||[])),au=p.aula||[];
+        lk.innerHTML=(au.length?`<span class="lh">Enlaces para el aula</span><div class="row">${au.map(l=>linkChip(l,"aula")).join("")}</div>`:"")+
+          (vc.length?`<span class="lh">Enlaces para la videoconferencia</span><div class="row">${vc.map(l=>linkChip(l)).join("")}</div>`:"");}
+    });
+  });
 }
 
 /* ---------- vista "Si soy docente de aula" ---------- */
@@ -499,7 +576,7 @@ function renderGuia(g){
       <span><b>Niveles:</b> ${g.niveles.map(n=>n.nivel==="M"?"Multigrado":NIV[n.nivel]+" ("+esc(n.grados)+")").join(", ")}</span>
       <span><b>Duración:</b> ${esc(g.duracion)}</span>
       <span><b>Materiales:</b> ${esc(g.materiales)}</span>
-      ${d?`<span><b>Etapas:</b> ${d.etapas.length}</span>`:""}
+      ${d?`<span><b>Clases:</b> ${clasesTxt(d.etapas)}</span>`:""}
       <span><b>Se vincula con:</b> ${g.tags.map(esc).join(", ")}</span>
       ${g.pdf?`<a href="${g.pdf}" target="_blank" rel="noopener">Guía original (PDF) ↗</a>`:""}
     </div>
@@ -520,6 +597,7 @@ function drawPanel(g){
   const p=document.getElementById("panel");
   p.innerHTML=({resumen:pResumen,secuencia:pSecuencia,roles:pRoles,calendario:pCalendario})[state.tab](g);
   if(state.tab==="calendario")bindCal(g);
+  if(state.tab==="secuencia")fillPlanes(g);
 }
 
 function pResumen(g){
@@ -541,13 +619,13 @@ function pResumen(g){
 }
 
 function pSecuencia(g){
-  const d=g.detalle;
-  return `<section class="panel"><p class="muted">Cada etapa tiene una actividad en el aula con el DA y una videoconferencia (VC) con el DR. Tocá una etapa para ver el detalle.</p>
+  const d=g.detalle, C=clases(d.etapas).L;
+  return `<section class="panel"><p class="muted">La secuencia tiene <b>${clasesTxt(d.etapas)}</b>, una por semana. Cada etapa tiene una actividad en el aula con el DA y una videoconferencia (VC) con el DR. Tocá una etapa para ver el detalle y el plan de cada clase.</p>
   ${d.etapas.map((e,i)=>`
   <details class="etapa"${i===0?" open":""}>
     <summary>
       <span class="num">${i+1}</span>
-      <span class="sum-t"><h3>${esc(e.titulo)} ${e.extraVC?'<span class="flag">puede requerir '+(e.extraVC===true?2:e.extraVC+1)+' VC</span>':""} ${e.opcional?'<span class="flag">opcional</span>':""}</h3>
+      <span class="sum-t"><h3>${esc(e.titulo)} <span class="clase-pill${C[i].opc?" opc":""}">${C[i].lbl}</span></h3>
         <span class="lines"><span class="tagw aula">Aula</span><span>${esc(e.sintesisAula)}</span><span class="tagw vc">VC</span><span>${esc(e.sintesisVC)}</span></span>
       </span>
       <span class="chev" aria-hidden="true">›</span>
@@ -563,8 +641,10 @@ function pSecuencia(g){
         <div class="box col-vc"><span class="eyebrow" style="color:var(--dr)">Videoconferencia · con el DR</span><h3>${esc(e.vc.titulo)}</h3>
           ${e.vc.desafio?`<div class="challenge"><b>Desafío:</b> ${esc(e.vc.desafio)}</div>`:""}
           <div class="moments">${e.vc.momentos.map(m=>`<div class="mom"><div><div class="mh">${esc(m.nombre)}</div>${m.min?`<div class="mm">${m.min} min</div><div class="bar" style="width:${Math.min(100,m.min/45*100)}%"></div>`:""}</div><p>${esc(m.texto)}</p></div>`).join("")}</div>
+          <details class="plan" data-e="${i}"><summary>📋 Plan de clase</summary><div class="plan-b"><p class="plan-x">Cargando el plan…</p></div></details>
         </div>
       </div>
+      <div class="clinks" data-e="${i}"></div>
       ${e.registro?`<p class="note"><b>Registro en Crea</b><span>${esc(e.registro)}</span></p>`:""}
       ${e.yapa?`<p class="note"><b>La Yapa 🏡</b><span>${esc(e.yapa)}</span></p>`:""}
     </div>
@@ -643,7 +723,7 @@ function printDoc(g){
   <p class="p-lead">${esc(d.intro)}</p>
   <div class="p-facts">
     <div><span>Niveles</span>${niv}</div>
-    <div><span>Duración</span>${esc(g.duracion)} · ${sem} VC</div>
+    <div><span>Duración</span>${esc(g.duracion)} · ${clasesTxt(E)}</div>
     <div><span>Materiales</span>${esc(g.materiales)}</div>
     <div><span>Etapas</span>${E.length}${E.some(e=>e.opcional)?" (con opcionales)":""}</div>
   </div>
@@ -651,7 +731,7 @@ function printDoc(g){
 
   <h2>Recorrido de la secuencia</h2>
   <table><thead><tr><th></th><th style="width:30%">Etapa</th><th>En el aula (DA)</th><th>En la videoconferencia (DR)</th></tr></thead>
-  <tbody>${E.map((e,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(e.titulo)}</b>${e.opcional?'<span class="p-flag">opcional</span>':""}<br><span class="p-muted">${esc(e.concepto)}${vcCount(e)>1?` · ${vcCount(e)} VC`:""}</span></td><td>${esc(e.sintesisAula)}</td><td>${esc(e.sintesisVC)}</td></tr>`).join("")}</tbody></table>
+  <tbody>${E.map((e,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(e.titulo)}</b><br><span class="p-muted">${esc(e.concepto)} · ${clases(E).L[i].lbl}</span></td><td>${esc(e.sintesisAula)}</td><td>${esc(e.sintesisVC)}</td></tr>`).join("")}</tbody></table>
 
   <h2>Qué aprenden</h2>
   <div class="p-two">
@@ -671,7 +751,7 @@ function printDoc(g){
 
   <h2 style="break-before:page">Secuencia etapa por etapa</h2>
   ${E.map((e,i)=>`<section class="p-et">
-    <div class="p-eh"><div class="p-num">${i+1}</div><div><h3>${esc(e.titulo)}${e.opcional?'<span class="p-flag">opcional</span>':""}${vcCount(e)>1?`<span class="p-flag">${vcCount(e)} VC</span>`:""}</h3><span class="p-c">${esc(e.concepto)}</span></div></div>
+    <div class="p-eh"><div class="p-num">${i+1}</div><div><h3>${esc(e.titulo)}<span class="p-flag">${clases(E).L[i].lbl}</span></h3><span class="p-c">${esc(e.concepto)}</span></div></div>
     ${e.objetivos&&e.objetivos.length?`<span class="p-lbl">Se espera que los estudiantes</span>${pli(e.objetivos)}`:""}
     <div class="p-two" style="margin-top:9pt">
       <div class="p-col" style="--c:var(--pda)"><span class="p-k">Aula · con el DA</span><h3>${esc(e.aula.titulo)}</h3>${e.aula.detalle?`<p>${esc(e.aula.detalle)}</p>`:""}
