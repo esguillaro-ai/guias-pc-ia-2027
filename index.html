@@ -464,9 +464,10 @@ function fillPlanes(g){
       document.querySelectorAll(`.plan[data-e="${i}"]`).forEach(d=>{const k=+d.dataset.c,b=d.querySelector(".plan-b");
         b.innerHTML=p&&p.clases?planClase(p.clases[k],e,C[i],k):planHTML(p,e,C[i]);});
       const lk=document.querySelector(`.clinks[data-e="${i}"]`);
-      if(lk&&p){const vc=[].concat(...p.vcs.map(v=>v.links||[])),au=p.aula||[];
+      if(lk&&p){const vc=[].concat(...p.vcs.map(v=>v.links||[])),au=p.aula||[],dc=p.docente||[];
         lk.innerHTML=(au.length?`<span class="lh">Enlaces para el aula</span><div class="row">${au.map(l=>linkChip(l,"aula")).join("")}</div>`:"")+
-          (vc.length?`<span class="lh">Enlaces para la videoconferencia</span><div class="row">${vc.map(l=>linkChip(l)).join("")}</div>`:"");}
+          (vc.length?`<span class="lh">Enlaces para la videoconferencia</span><div class="row">${vc.map(l=>linkChip(l)).join("")}</div>`:"")+
+          (dc.length?`<span class="lh">Para los docentes: proyectos de ejemplo y de avance</span><div class="row">${dc.map(l=>linkChip(l)).join("")}</div>`:"");}
     });
   });
 }
@@ -676,6 +677,7 @@ function pRoles(g){
         ${r.drComunica?`<span class="subh">Comunica al DA</span>${li(r.drComunica)}`:""}
         ${r.drNecesita?`<span class="subh">Necesita saber</span>${li(r.drNecesita)}`:""}</div>
     </div>
+    ${r.conjuntas&&r.conjuntas.length?`<div class="box"><span class="subh">Acuerdos iniciales: deciden juntos</span>${li(r.conjuntas)}</div>`:""}
     <div><h2 style="margin-bottom:12px">Coordinación etapa por etapa</h2>
     <div class="rtable"><table>
       <thead><tr><th>Etapa</th><th><span class="badge both">DA + DR</span> Deciden juntos</th><th><span class="badge da">DA</span> Decide</th><th><span class="badge dr">DR</span> Necesita saber</th></tr></thead>
