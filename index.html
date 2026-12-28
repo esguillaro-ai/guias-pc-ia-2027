@@ -593,7 +593,7 @@ function renderGuia(g){
       <span><b>Materiales:</b> ${esc(g.materiales)}</span>
       ${d?`<span><b>Clases:</b> ${clasesTxt(d.etapas)}</span>`:""}
       <span><b>Se vincula con:</b> ${g.tags.map(esc).join(", ")}</span>
-      ${g.pdf?`<a href="${g.pdf}" target="_blank" rel="noopener">Guía original (PDF) ↗</a>`:""}
+      ${g.pdf?`<a href="${g.pdf}" target="_blank" rel="noopener">Guía original (PDF) ↗</a>`:""}${(g.recursos||[]).map(r=>`<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>`).join("")}
     </div>
     ${enCrono(g).length?`<div class="incr"><span class="muted" style="font-size:13.5px;align-self:center">En el cronograma:</span>${enCrono(g).map(t=>`<a href="#cronograma-${g.id}">${esc(t)}</a>`).join("")}</div>`:""}
     ${d?`<div class="edit-row"><button class="btn" type="button" id="btn-pdf">⬇ Descargar PDF</button><span class="pdf-hint">Se abre la ventana de impresión: elegí <b>Guardar como PDF</b> o imprimilo directamente.</span></div>`:""}
@@ -648,14 +648,14 @@ function pSecuencia(g){
     <div class="ebody">
       <div><span class="subh">Se espera que los estudiantes</span>${li(e.objetivos)}</div>
       <div class="two">
-        <div class="box col-aula"><span class="eyebrow" style="color:var(--da)">Aula · con el DA</span><h3>${esc(e.aula.titulo)}</h3>
-          <p>${esc(e.aula.detalle)}</p>
-          <span class="subh">Propósitos mínimos</span>${li(e.aula.minimos)}
+        <div class="box col-aula"><span class="eyebrow" style="color:var(--da)">Aula · con el DA</span>${e.aula.titulo?`<h3>${esc(e.aula.titulo)}</h3>`:""}
+          ${e.aula.detalle?`<p>${esc(e.aula.detalle)}</p>`:""}
+          ${e.aula.minimos&&e.aula.minimos.length?`<span class="subh">Propósitos mínimos</span>${li(e.aula.minimos)}`:(!e.aula.titulo&&!e.aula.detalle?`<p class="muted">La guía no prevé una actividad de aula en esta etapa.</p>`:"")}
           ${e.aula.optimos&&e.aula.optimos.length?`<span class="subh">Propósitos óptimos</span>${li(e.aula.optimos)}`:""}
         </div>
         <div class="box col-vc"><span class="eyebrow" style="color:var(--dr)">Videoconferencia · con el DR</span><h3>${esc(e.vc.titulo)}</h3>
           ${e.vc.desafio?`<div class="challenge"><b>Desafío:</b> ${esc(e.vc.desafio)}</div>`:""}
-          <div class="moments">${e.vc.momentos.map(m=>`<div class="mom"><div><div class="mh">${esc(m.nombre)}</div>${m.min?`<div class="mm">${m.min} min</div><div class="bar" style="width:${Math.min(100,m.min/45*100)}%"></div>`:""}</div><p>${esc(m.texto)}</p></div>`).join("")}</div>
+          <div class="moments">${e.vc.momentos.map(m=>`<div class="mom"><div><div class="mh">${esc(m.nombre)}</div>${m.min?`<div class="mm">${esc(m.min)} min</div><div class="bar" style="width:${Math.min(100,(parseInt(String(m.min).split("/").pop())||0)/45*100)}%"></div>`:""}</div><p>${esc(m.texto)}</p></div>`).join("")}</div>
           ${planDetails(i,C[i])}
         </div>
       </div>
@@ -769,8 +769,8 @@ function printDoc(g){
     <div class="p-eh"><div class="p-num">${i+1}</div><div><h3>${esc(e.titulo)}<span class="p-flag">${clases(E).L[i].lbl}</span></h3><span class="p-c">${esc(e.concepto)}</span></div></div>
     ${e.objetivos&&e.objetivos.length?`<span class="p-lbl">Se espera que los estudiantes</span>${pli(e.objetivos)}`:""}
     <div class="p-two" style="margin-top:9pt">
-      <div class="p-col" style="--c:var(--pda)"><span class="p-k">Aula · con el DA</span><h3>${esc(e.aula.titulo)}</h3>${e.aula.detalle?`<p>${esc(e.aula.detalle)}</p>`:""}
-        <span class="p-lbl">Propósitos mínimos</span>${pli(e.aula.minimos)}
+      <div class="p-col" style="--c:var(--pda)"><span class="p-k">Aula · con el DA</span>${e.aula.titulo?`<h3>${esc(e.aula.titulo)}</h3>`:""}${e.aula.detalle?`<p>${esc(e.aula.detalle)}</p>`:""}
+        ${e.aula.minimos&&e.aula.minimos.length?`<span class="p-lbl">Propósitos mínimos</span>${pli(e.aula.minimos)}`:""}
         ${e.aula.optimos&&e.aula.optimos.length?`<span class="p-lbl">Propósitos óptimos</span>${pli(e.aula.optimos)}`:""}</div>
       <div class="p-col" style="--c:var(--pdr)"><span class="p-k">Videoconferencia · con el DR</span><h3>${esc(e.vc.titulo)}</h3>
         ${e.vc.desafio?`<p class="p-chal"><b>Desafío:</b> ${esc(e.vc.desafio)}</p>`:""}
@@ -837,7 +837,7 @@ function blankDetalle(){return {intro:"",contenidosPC:[],objetivos:[],requisitos
 const L=a=>(a||[]).join("\n");
 const parseL=t=>t.split("\n").map(x=>x.trim()).filter(Boolean);
 const M=a=>(a||[]).map(m=>`${m.nombre} | ${m.min??""} | ${m.texto}`).join("\n");
-const parseM=t=>parseL(t).map(l=>{const p=l.split("|");return p.length>=3?{nombre:p[0].trim(),min:parseInt(p[1])||null,texto:p.slice(2).join("|").trim()}:{nombre:"Momento",min:null,texto:l}});
+const parseM=t=>parseL(t).map(l=>{const p=l.split("|");return p.length>=3?{nombre:p[0].trim(),min:(/^\s*\d+\s*\/\s*\d+\s*$/.test(p[1])?p[1].replace(/\s/g,""):(parseInt(p[1])||null)),texto:p.slice(2).join("|").trim()}:{nombre:"Momento",min:null,texto:l}});
 const O=a=>(a||[]).map(o=>`${o.eje} | ${o.texto}`).join("\n");
 const parseO=t=>parseL(t).map(l=>{const i=l.indexOf("|");return i>0?{eje:l.slice(0,i).trim(),texto:l.slice(i+1).trim()}:{eje:"",texto:l}});
 function getP(o,path){return path.split(".").reduce((a,k)=>a==null?a:a[k],o)}
