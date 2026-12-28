@@ -284,6 +284,10 @@ body.crono .cr-wrap{background:transparent;border:0;border-radius:0;padding-bott
 .plan-n b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .plan-sep{font-family:var(--f-display);font-weight:800;color:var(--dr);margin-top:6px}
 .plan-x{font-size:13.5px;color:var(--ink-2)}
+.plan+.plan{margin-top:8px}
+.plan-c{font-weight:700;font-size:13px;background:var(--dr-bg);color:var(--dr);border-radius:999px;padding:2px 10px}
+.plan-m.sug{border-left-style:dashed}
+.sugt{font-family:var(--f-body,inherit);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);border:1px dashed var(--ink-2);border-radius:999px;padding:0 7px}
 .clinks{margin-top:14px;display:flex;flex-direction:column;gap:8px}
 .clinks:empty{display:none}
 .clinks .lh{font-family:var(--f-display);font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
@@ -426,6 +430,16 @@ function planItems(items){return (items||[]).map(it=>{
   if(it.t==="ul")return `<ul>${it.x.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
   if(it.t==="note")return `<div class="plan-n"><b>${esc(it.k)}</b>${esc(it.x)}</div>`;
   return `<p>${esc(it.x)}</p>`}).join("")}
+function claseNombre(c,k){return c.opc?(c.n>1?`Clase opcional ${"AB"[k]||k+1}`:"Clase opcional"):`Clase ${c.a+k}`}
+function planDetails(i,c){return Array.from({length:c.n},(_,k)=>`<details class="plan" data-e="${i}" data-c="${k}"><summary>📋 Plan de clase <span class="plan-c">${claseNombre(c,k)}</span></summary><div class="plan-b"><p class="plan-x">Cargando el plan…</p></div></details>`).join("")}
+function planClase(cl,e,c,k){
+  if(!cl)return `<p class="plan-x">La guía no tiene el plan detallado de esta clase.</p>`;
+  const norm=x=>String(x).toLowerCase().replace(/[^a-záéíóúñü0-9]/g,"");
+  let h=cl.split?`<p class="plan-x">La guía prevé esta etapa para ${c.n} clases. Este es el plan de la ${claseNombre(c,k).toLowerCase()}${k>0?", que continúa la anterior":""}.</p>`:"";
+  h+=planItems((cl.pre||[]).filter(it=>!(it.t!=="ul"&&e.vc&&norm(it.x)===norm(e.vc.titulo))));
+  h+=cl.moms.map(m=>`<div class="plan-m${m.sug?" sug":""}"><h4>${esc(m.n)}${m.min?`<small>${esc(m.min)} min</small>`:""}${m.sug?`<span class="sugt" title="Agregado para dividir la etapa en clases: no está en la guía">sugerido</span>`:""}</h4>${planItems(m.items)}</div>`).join("");
+  return h+`<p class="plan-x">Fuente: guía docente de la propuesta${cl.split?". Los momentos marcados como «sugerido» se agregaron para dividir la etapa en clases.":"."}</p>`;
+}
 function planHTML(P,e,c){
   if(!P||!P.vcs||!P.vcs.length)return `<p class="plan-x">Esta guía no tiene el plan detallado de la videoconferencia.</p>`;
   const multi=P.vcs.length>1;
@@ -447,7 +461,8 @@ function fillPlanes(g){
     if(location.hash.slice(1)!==g.id)return;
     g.detalle.etapas.forEach((e,i)=>{
       const p=P&&P.etapas&&P.etapas[String(i+1)];
-      const pl=document.querySelector(`.plan[data-e="${i}"] .plan-b`); if(pl)pl.innerHTML=planHTML(p,e,C[i]);
+      document.querySelectorAll(`.plan[data-e="${i}"]`).forEach(d=>{const k=+d.dataset.c,b=d.querySelector(".plan-b");
+        b.innerHTML=p&&p.clases?planClase(p.clases[k],e,C[i],k):planHTML(p,e,C[i]);});
       const lk=document.querySelector(`.clinks[data-e="${i}"]`);
       if(lk&&p){const vc=[].concat(...p.vcs.map(v=>v.links||[])),au=p.aula||[];
         lk.innerHTML=(au.length?`<span class="lh">Enlaces para el aula</span><div class="row">${au.map(l=>linkChip(l,"aula")).join("")}</div>`:"")+
@@ -641,7 +656,7 @@ function pSecuencia(g){
         <div class="box col-vc"><span class="eyebrow" style="color:var(--dr)">Videoconferencia · con el DR</span><h3>${esc(e.vc.titulo)}</h3>
           ${e.vc.desafio?`<div class="challenge"><b>Desafío:</b> ${esc(e.vc.desafio)}</div>`:""}
           <div class="moments">${e.vc.momentos.map(m=>`<div class="mom"><div><div class="mh">${esc(m.nombre)}</div>${m.min?`<div class="mm">${m.min} min</div><div class="bar" style="width:${Math.min(100,m.min/45*100)}%"></div>`:""}</div><p>${esc(m.texto)}</p></div>`).join("")}</div>
-          <details class="plan" data-e="${i}"><summary>📋 Plan de clase</summary><div class="plan-b"><p class="plan-x">Cargando el plan…</p></div></details>
+          ${planDetails(i,C[i])}
         </div>
       </div>
       <div class="clinks" data-e="${i}"></div>
